@@ -1,6 +1,6 @@
 <template>
     <div class="app">
-      <div class="box box-center">
+      <div class="box box-center" onclick={createNoteHandler}>
         <div class="dotted-circle"> 
           <lightning-icon icon-name='utility:add' class="custom-icon"
           alternative-text='add' size='large' title='add'></lightning-icon>
@@ -15,7 +15,7 @@
         <div class="notes">
           description text will come here
         </div>
-        <footer>
+        <footer class="footer">
           <div class="date">Tue Jan 10 2023</div>
           <div>
             <lightning-icon icon-name='action:edit' alternative-text='edit' 
@@ -27,4 +27,27 @@
         </footer>
       </div>
     </div>
+    <template lwc:if={showModal}>
+        <c-modal>
+            <h1 slot="header" class="slds-modal_title">Add Note</h1>
+            <form slot="body">
+                <lightning-input type="text" label="Title" name="Name" value={noteRecord.Name} onchange={changeHandler}
+                class="slds-m-bottom_medium"></lightning-input>
+                <lightning-input-rich-text
+                    value={noteRecord.Note_Description__c}
+                    name="Note_Description__c"
+                    label="Description"
+                    label-visible
+                    formats={formats}
+                    onchange={changeHandler}
+                    >
+                </lightning-input-rich-text>
+
+            </form>
+            <footer slot="footer">
+                <button class="slds-button slds-button_neutral" onclick={closeModalHandler}>Cancel</button>
+                <button class="slds-button slds-button_brand" onclick={formsubmitHandler} disabled={isFormInvalid}>Save</button>
+            </footer>
+        </c-modal>
+    </template>
 </template>
