@@ -1,4 +1,4 @@
-public with sharing class NoteTakingController {
+public without sharing class NoteTakingController {
     @AuraEnabled
     public static Boolean createNoteRecord(string title, string description){
         try{
@@ -27,6 +27,19 @@ public with sharing class NoteTakingController {
                  note.Note_Description__c = description;
                  update note;
                  return true;
+            }
+            return false;
+        }catch(Exception e){
+            throw new AuraHandledException(e.getMessage());
+        }
+    }
+
+    @AuraEnabled
+    public static boolean delteNoteRecord(String noteid){
+        try{
+            if(!String.isBlank(noteid)){
+                My_Note__c noteRec = new My_Note__c(Id=noteid);
+                delete noteRec;
             }
             return false;
         }catch(Exception e){
