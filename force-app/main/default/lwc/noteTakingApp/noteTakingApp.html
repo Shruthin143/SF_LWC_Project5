@@ -9,7 +9,7 @@
       </div>
 
       <template for:each={noteList} for:item="note">
-        <div class="box slds-var-m-bottom_medium" key={note.id}>
+        <div class="box slds-var-m-bottom_medium" key={note.Id}>
           <header>
             <h2 class="slds-truncate">{note.Name}</h2>
           </header>
@@ -26,7 +26,7 @@
               size='xx-small' title='edit note' 
               class="edit-icon slds-var-m-right_x-small cursor" data-id={note.Id} onclick={editNoteHandler}></lightning-icon>
               <lightning-icon icon-name='action:delete' alternative-text='delete' 
-              size='xx-small' title='delete' class="delete-icon cursor"></lightning-icon>
+              size='xx-small' title='delete' class="delete-icon cursor" data-id={note.Id} onclick={deleteNoteHandler}></lightning-icon>
             </div>
           </footer>
         </div>

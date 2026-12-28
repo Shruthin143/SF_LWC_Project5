@@ -1,10 +1,12 @@
 import { LightningElement, wire, track } from 'lwc';
 import createNoteRecord from '@salesforce/apex/NoteTakingController.createNoteRecord';
 import updateNoteRecord from '@salesforce/apex/NoteTakingController.updateNoteRecord';
+import delteNoteRecord from '@salesforce/apex/NoteTakingController.delteNoteRecord';
 import getNotes from '@salesforce/apex/NoteTakingController.getNotes';
 import {refreshApex} from '@salesforce/apex'
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import Toast from 'lightning/toast'
+import LightningConfirm from 'lightning/confirm'
 const DEFAULT_NOTE_FORM = {
     Name:"",
     Note_Description__c: ""
@@ -140,5 +142,35 @@ export default class NoteTakingApp extends LightningElement {
 
     refresh(){
         return refreshApex(this.wiredNoteResult);
+    }
+
+    deleteNoteHandler(event){
+        console.log(JSON.stringify(event.currentTarget.dataset));
+        this.selectedRecordId = event.currentTarget.dataset.id;
+        console.log('Record to delete '+event.currentTarget.dataset.id);
+        this.handleConfirm();
+    }
+
+    async handleConfirm(){
+        const result = await LightningConfirm.open({
+            message:'Are you sure you want to delete this note?',
+            variant:'headerless',
+            label:'Delete Confirmation'
+        })
+
+        if(result){
+            this.deleteHandler()
+        }
+    }
+    deleteHandler(){
+        delteNoteRecord({noteid: this.selectedRecordId}).then(() => {
+            this.showModal = false;
+            this.selectedRecordId = null;
+            this.successToast();
+            this.refresh();
+        }).catch(error => {
+            console.error("Error in deletion", error)
+            this.showToast(error.message.body, 'error');
+        })
     }
 }
