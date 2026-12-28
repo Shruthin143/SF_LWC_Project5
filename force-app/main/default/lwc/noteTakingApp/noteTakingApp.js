@@ -1,11 +1,20 @@
-import { LightningElement } from 'lwc';
+import { LightningElement, wire, track } from 'lwc';
+import createNoteRecord from '@salesforce/apex/NoteTakingController.createNoteRecord';
+import updateNoteRecord from '@salesforce/apex/NoteTakingController.updateNoteRecord';
+import getNotes from '@salesforce/apex/NoteTakingController.getNotes';
+import {refreshApex} from '@salesforce/apex'
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
+import Toast from 'lightning/toast'
 const DEFAULT_NOTE_FORM = {
     Name:"",
     Note_Description__c: ""
 }
 export default class NoteTakingApp extends LightningElement {
     showModal=false
+    selectedRecordId;
     noteRecord = DEFAULT_NOTE_FORM
+    noteList = []
+    wiredNoteResult
     formats = [
     "font",
     "size",
@@ -24,9 +33,29 @@ export default class NoteTakingApp extends LightningElement {
     "color",
   ];
 
-  get isFormInvalid(){
-    return !(this.noteRecord && this.noteRecord.Note_Description__c && this.noteRecord.Name);
-  }
+    get isFormInvalid(){
+        return !(this.noteRecord && this.noteRecord.Note_Description__c && this.noteRecord.Name);
+    }
+
+    get ModalName(){
+        return this.selectedRecordId ? "Update Note" : "Add Note";
+    }
+    @wire(getNotes)
+    noteListInfo(result){
+        this.wiredNoteResult = result
+        const {data, error} = this.wiredNoteResult;
+        if(data){
+            console.log(JSON.stringify(data));
+            this.noteList = data.map(item => {
+                let formatedDate = new Date(item.LastModifiedDate).toDateString();
+                return {...item, formatedDate}
+            })
+        }else{
+            console.error(error);
+            this.failToast();
+        }
+    }
+
     createNoteHandler(){
         this.showModal = true
         console.log(this.showModal)
@@ -34,6 +63,7 @@ export default class NoteTakingApp extends LightningElement {
 
     closeModalHandler(){
         this.showModal= false;
+        this.selectedRecordId = null;
         this.noteRecord = DEFAULT_NOTE_FORM;
     }
 
@@ -44,7 +74,71 @@ export default class NoteTakingApp extends LightningElement {
     }
     formsubmitHandler(event){
         event.preventDefault();
-        console.log("this.noteRecord", this.noteRecord);
+        console.log("this.noteRecord", this.noteRecord);        
+        if(this.selectedRecordId){
+            this.updateNote(this.selectedRecordId);
+        }else{
+            this.createNote();
+        }
     }
 
+    createNote(){
+        createNoteRecord({title: this.noteRecord.Name, description: this.noteRecord.Note_Description__c})
+        .then(res =>{
+            this.showModal = false;
+            // this.showToast('Success', 'Record created successfully!', 'success');
+            this.successToast();
+            this.refresh();
+        } )
+        .catch(err => {
+            console.error(err.message.body);
+            // this.showToast('Error', 'Failed to save the record!', 'error');
+            this.failToast();
+        });
+    }
+
+    successToast(){
+        Toast.show({
+                label: 'Success',
+                message: 'Record created successfully!',
+                variant: 'success'
+            }, this);
+    }
+    failToast(){
+        Toast.show({
+            label: 'Error',
+            message: 'Failed to create a record',
+            variant: 'error'
+        }, this);
+    }
+
+    editNoteHandler(event){
+        const noteId = event.currentTarget.dataset.id;
+        console.log('Selected Note ID:', noteId);
+        const noteRecord = this.noteList.find(item => item.Id === noteId);
+        this.noteRecord = {
+            Name: noteRecord.Name,
+            Note_Description__c: noteRecord.Note_Description__c
+        }
+        this.selectedRecordId = noteId;
+        this.showModal= true;
+    }
+
+    updateNote(noteId){
+        const {Name, Note_Description__c} = this.noteRecord;
+        updateNoteRecord({"noteId":noteId, "title":Name, "description":Note_Description__c})
+        .then(() => {
+            this.successToast();
+            this.closeModalHandler();
+            this.refresh();
+
+        }).catch(err => {
+            console.error("error in updating", err);
+            this.failToast();
+        });
+    }
+
+    refresh(){
+        return refreshApex(this.wiredNoteResult);
+    }
 }
